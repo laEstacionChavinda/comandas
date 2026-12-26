@@ -12,9 +12,16 @@ export default defineConfig({
         short_name: 'Comandas',
         lang: 'es-MX',
         display: 'standalone',
-        theme_color: '#1f3a34',
-        background_color: '#f7f6f2',
-        icons: []
+        theme_color: '#2a1f17',
+        background_color: '#f8f2e4',
+        icons: [
+          { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+        ]
+      },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg}']
       }
     })
   ]
