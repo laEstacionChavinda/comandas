@@ -116,11 +116,48 @@ export function Users({ me }) {
 const catLabel = (c) => (c.name.includes(': ') ? c.name.split(': ')[1] : c.name)
 const norm = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
+function NameForm({ label, initial = '', onSave, onCancel }) {
+  const [v, setV] = useState(initial)
+  return (
+    <form className="panel" onSubmit={(e) => { e.preventDefault(); if (v.trim()) onSave(v.trim()) }}>
+      <label>{label}<input value={v} onChange={(e) => setV(e.target.value)} required autoFocus /></label>
+      <div className="row"><button type="button" className="ghost" onClick={onCancel}>Cancelar</button><button className="primary">Guardar</button></div>
+    </form>
+  )
+}
+
+function NewCategory({ onSave, onCancel }) {
+  const [name, setName] = useState('')
+  const [station, setStation] = useState('cocina')
+  return (
+    <form className="panel" onSubmit={(e) => { e.preventDefault(); if (name.trim()) onSave(name.trim(), station) }}>
+      <label>Nombre del menú nuevo<input value={name} onChange={(e) => setName(e.target.value)} required placeholder="Ej. Postres" /></label>
+      <fieldset><legend>¿Quién lo prepara?</legend>
+        <div className="chips">{[['cocina', 'Cocina'], ['barra', 'Barra']].map(([k, l]) => <button type="button" key={k} aria-pressed={station === k} className={'chip' + (station === k ? ' on' : '')} onClick={() => setStation(k)}>{l}</button>)}</div>
+      </fieldset>
+      <div className="row"><button type="button" className="ghost" onClick={onCancel}>Cancelar</button><button className="primary">Crear menú</button></div>
+    </form>
+  )
+}
+
+function NewProduct({ subs, onSave, onCancel }) {
+  const [f, setF] = useState({ name: '', price: '', subcategory: subs[0] || null })
+  return (
+    <form className="panel" onSubmit={(e) => { e.preventDefault(); if (f.name.trim()) onSave({ name: f.name.trim(), base_price: Number(f.price), subcategory: f.subcategory }) }}>
+      <label>Nombre del platillo<input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required /></label>
+      <label>Precio<input type="number" inputMode="decimal" min="0" step="0.5" value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} required /></label>
+      {subs.length > 0 && <fieldset><legend>Sección</legend><div className="chips">{subs.map((s) => <button type="button" key={s} aria-pressed={f.subcategory === s} className={'chip' + (f.subcategory === s ? ' on' : '')} onClick={() => setF({ ...f, subcategory: s })}>{s}</button>)}</div></fieldset>}
+      <div className="row"><button type="button" className="ghost" onClick={onCancel}>Cancelar</button><button className="primary">Agregar</button></div>
+    </form>
+  )
+}
+
 export function MenuAdmin() {
   const [cats, setCats] = useState(null)
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(null)
   const [msg, setMsg] = useState('')
+  const [edit, setEdit] = useState(null)
   async function load() {
     const { data, error } = await supabase.from('categories').select('id,name,position,products(id,name,base_price,available,position,subcategory)').order('position')
     if (error) setMsg('No se pudo cargar el menú: ' + error.message)
@@ -140,6 +177,19 @@ export function MenuAdmin() {
     if (n !== Number(p.base_price)) patch(p, { base_price: n })
   }
 
+  async function write(query) {
+    setMsg('')
+    const { error } = await query
+    if (error) setMsg('No se pudo guardar: ' + error.message)
+    else { setEdit(null); await load() }
+  }
+  const nextPos = (list) => list.reduce((m, x) => Math.max(m, x.position), 0) + 1
+  const renameCat = (c, name) => {
+    const i = c.name.indexOf(': ')
+    write(supabase.from('categories').update({ name: i < 0 ? name : c.name.slice(0, i + 2) + name }).eq('id', c.id))
+  }
+  const close = () => setEdit(null)
+
   if (!cats) return <p className="center">{msg || 'Cargando menú…'}</p>
   const search = q.trim()
   const shown = cats.map((c) => ({ ...c, products: search ? c.products.filter((p) => norm(p.name).includes(norm(search))) : c.products })).filter((c) => !search || c.products.length)
@@ -149,6 +199,9 @@ export function MenuAdmin() {
       <p className="muted">Apaga un platillo cuando se acabe: deja de aparecer para los meseros al instante.</p>
       <input className="search" type="search" placeholder="Buscar platillo…" value={q} onChange={(e) => setQ(e.target.value)} />
       {msg && <p className="error">{msg}</p>}
+      {edit === 'newcat'
+        ? <NewCategory onCancel={close} onSave={(name, station) => write(supabase.from('categories').insert({ name, station, position: nextPos(cats) }))} />
+        : <button className="primary add" onClick={() => setEdit('newcat')}>+ Nuevo menú</button>}
       {shown.map((c) => {
         const isOpen = search || open === c.id
         const off = c.products.filter((p) => !p.available).length
@@ -158,11 +211,19 @@ export function MenuAdmin() {
               <b>{catLabel(c)}</b>
               <span>{off > 0 && <em className="soldout">{off} agotado{off > 1 ? 's' : ''}</em>}<i>{isOpen ? '▴' : '▾'}</i></span>
             </button>
+            {isOpen && !search && (
+              edit === 'cat' + c.id ? <NameForm label="Nombre del menú" initial={catLabel(c)} onCancel={close} onSave={(n) => renameCat(c, n)} />
+              : edit === 'new' + c.id ? <NewProduct subs={[...new Set(c.products.map((p) => p.subcategory).filter(Boolean))]} onCancel={close}
+                  onSave={(p) => write(supabase.from('products').insert({ ...p, category_id: c.id, position: nextPos(c.products) }))} />
+              : <div className="row tools"><button className="ghost" onClick={() => setEdit('cat' + c.id)}>✏️ Cambiar nombre</button><button className="primary" onClick={() => setEdit('new' + c.id)}>+ Platillo</button></div>
+            )}
             {isOpen && (
               <ul className="mlist">
                 {c.products.map((p) => (
                   <li key={p.id} className={p.available ? '' : 'off'}>
-                    <span className="mname">{p.name}{p.subcategory && <small>{p.subcategory}</small>}</span>
+                    {edit === p.id
+                      ? <NameForm label="Nombre del platillo" initial={p.name} onCancel={close} onSave={(name) => write(supabase.from('products').update({ name }).eq('id', p.id))} />
+                      : <button className="mname" onClick={() => setEdit(p.id)} aria-label={`Cambiar nombre de ${p.name}`}><span>{p.name} ✏️</span>{p.subcategory && <small>{p.subcategory}</small>}</button>}
                     <label className="price">$<input key={p.base_price} type="number" inputMode="decimal" min="0" step="1" defaultValue={Number(p.base_price)} onBlur={(e) => savePrice(p, e.target.value)} aria-label={`Precio de ${p.name}`} /></label>
                     <button className={'switch' + (p.available ? ' on' : '')} role="switch" aria-checked={p.available} aria-label={p.available ? `Marcar ${p.name} como agotado` : `Marcar ${p.name} como disponible`} onClick={() => patch(p, { available: !p.available })}>
                       <span>{p.available ? 'Hay' : 'Agotado'}</span>

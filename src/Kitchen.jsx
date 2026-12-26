@@ -42,7 +42,7 @@ export function Kitchen() {
     const { data, error } = await supabase
       .from('order_items').select(SEL)
       .in('status', ['pendiente', 'preparando', 'listo'])
-      .eq('orders.status', 'abierta')
+      .neq('orders.status', 'cancelada')
       .order('created_at')
     if (error) setError('No se pudieron cargar los pedidos: ' + error.message)
     else { setError(''); setItems(data || []) }

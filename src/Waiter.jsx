@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
+import { PaySheet } from './Cash'
 
 export const money = (n) => '$' + Number(n).toFixed(0)
 const byPos = (a, b) => a.position - b.position
@@ -78,7 +79,8 @@ function OptionPicker({ product, station, onAdd, onClose }) {
   )
 }
 
-function TableOrder({ menu, table, onBack, onSent }) {
+function TableOrder({ menu, table, onBack, onSent, onPaid }) {
+  const [paying, setPaying] = useState(false)
   const [catId, setCatId] = useState(null)
   const [sub, setSub] = useState(null)
   const [q, setQ] = useState('')
@@ -159,6 +161,8 @@ function TableOrder({ menu, table, onBack, onSent }) {
         )}
       </main>
       {cart.length > 0 && <footer className="bar"><button className="primary" onClick={() => setSheet(true)}>Ver comanda · {units} · {money(total)}</button></footer>}
+      {!cart.length && sent.length > 0 && <footer className="bar"><button className="primary" onClick={() => setPaying(true)}>Cobrar cuenta</button></footer>}
+      {paying && <PaySheet orderId={table.order.id} name={table.name} onClose={() => setPaying(false)} onPaid={onPaid} />}
       {sheet && (
         <div className="sheet-bg" onClick={() => setSheet(false)}>
           <div className="sheet" onClick={(e) => e.stopPropagation()}>
@@ -237,7 +241,7 @@ export function Waiter({ onFocus }) {
   useEffect(() => { supabase.from('categories').select(MENU).eq('active', true).order('position').then(({ data }) => setMenu(data || [])) }, [])
   if (!menu) return <p className="center">Cargando menú…</p>
   return table
-    ? <TableOrder menu={menu} table={table} onBack={() => setTable(null)} onSent={() => { setTable(null); setToast('Comanda enviada a cocina.') }} />
+    ? <TableOrder menu={menu} table={table} onBack={() => setTable(null)} onSent={() => { setTable(null); setToast('Comanda enviada a cocina.') }} onPaid={() => { setTable(null); setToast('Cuenta cobrada.') }} />
     : <Tables toast={toast} onPick={(t) => { setToast(''); setTable(t) }} />
 }
 

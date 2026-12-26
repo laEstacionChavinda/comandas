@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import { Waiter } from './Waiter'
 import { Kitchen } from './Kitchen'
+import { Cash } from './Cash'
 import { Users, MenuAdmin, roleLabel } from './Admin'
 
 function Login() {
@@ -29,10 +30,10 @@ function Login() {
 }
 
 const TABS = {
-  admin: [['mesas', 'Mesas', '🍽️'], ['cocina', 'Cocina', '🔥'], ['menu', 'Menú', '📋'], ['usuarios', 'Usuarios', '👥']],
+  admin: [['mesas', 'Mesas', '🍽️'], ['cocina', 'Cocina', '🔥'], ['caja', 'Caja', '💵'], ['menu', 'Menú', '📋'], ['usuarios', 'Usuarios', '👥']],
   cocina: [['cocina', 'Cocina', '🔥']],
   mesero: [['mesas', 'Mesas', '🍽️']],
-  caja: [['mesas', 'Mesas', '🍽️']],
+  caja: [['mesas', 'Mesas', '🍽️'], ['caja', 'Caja', '💵']],
 }
 
 export default function App() {
@@ -75,6 +76,7 @@ export default function App() {
       )}
       {current === 'mesas' && <Waiter onFocus={setFocus} />}
       {current === 'cocina' && <Kitchen />}
+      {current === 'caja' && <Cash admin={profile.role === 'admin'} />}
       {current === 'menu' && <MenuAdmin />}
       {current === 'usuarios' && <Users me={session.user.id} />}
       {!focus && tabs.length > 1 && (

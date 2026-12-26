@@ -123,3 +123,12 @@ li.preparando .what b { color:var(--amber); }
 .price { display:flex; align-items:center; gap:.15rem; font-weight:700; } .price input { width:84px; min-height:44px; text-align:right; padding:0 .5rem; }
 .switch { flex:none; min-width:84px; min-height:44px; border-radius:999px; border:2px solid var(--red); background:#fff; color:var(--red); font-weight:800; }
 .switch.on { border-color:var(--ok); background:var(--ok); color:#fff; }
+
+/* Caja y edición de menú */
+.total { display:flex; justify-content:space-between; font-size:1.35rem; font-weight:800; }
+.gap { margin:.5rem 0 1.25rem; } h3 + .muted { margin-bottom:1.25rem; }
+summary { min-height:44px; cursor:pointer; font-weight:700; }
+.add { width:100%; margin-bottom:.9rem; } .tools { margin-top:.4rem; } .tools button { flex:1; }
+button.mname { background:none; border:0; padding:0; text-align:left; min-height:44px; align-content:center; }
+.mlist .panel { flex:1; margin:0; }
+.tabs button { min-width:0; }
